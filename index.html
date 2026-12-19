@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Elderly Care">
+  <title>Smart Elderly Care Platform | รพ.สต. นำร่อง (CQI)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] },
+          colors: {
+            mint: {
+              50: '#f0fdf9', 100: '#ccfbef', 200: '#99f6df',
+              300: '#5eead4', 400: '#2dd4bf', 500: '#10b981',
+              600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #f2f9f6; font-family: 'Noto Sans Thai', sans-serif; }
+    .iphone-frame {
+      width: 390px; max-width: 100%; height: 780px;
+      border: 12px solid #1f2937; border-radius: 46px;
+      box-shadow: 0 25px 50px -12px rgba(6, 78, 59, 0.25);
+      overflow: hidden; background: #f6fcf9; position: relative;
+    }
+    .notch {
+      width: 140px; height: 26px; background: #1f2937;
+      border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 20;
+    }
+    .tab-active { background: #059669; color: #fff; box-shadow: 0 4px 12px rgba(5,150,105,.25); }
+    .card { background: #ffffff; border: 1px solid #d1fae5; border-radius: 20px; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+  <!-- Header Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-mint-100">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-mint-400 to-mint-600 flex items-center justify-center text-white font-bold shadow">
+          SE
+        </div>
+        <div>
+          <h1 class="font-bold text-mint-900 text-base sm:text-lg leading-tight">Smart Elderly Care Platform</h1>
+          <p class="text-xs text-slate-500">ระบบติดตามผู้สูงอายุ CQI นำร่อง รพ.สต. 1 แห่ง (1 เดือน)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-mint-50 p-1 rounded-2xl border border-mint-100">
+        <button onclick="switchTab('mobile')" id="btn-mobile" class="tab-active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition">📱 iPhone UX/UI</button>
+        <button onclick="switchTab('dashboard')" id="btn-dashboard" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-mint-800 transition">📊 แดชบอร์ดผู้บริหาร</button>
+        <button onclick="switchTab('cqi')" id="btn-cqi" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-mint-800 transition">📈 CQI ก่อน-หลัง</button>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span id="conn-badge" class="px-2.5 py-1 rounded-full bg-mint-100 text-mint-800 font-medium">● พร้อมใช้งาน</span>
+        <span id="sync-time" class="text-slate-400 hidden sm:inline"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- VIEW 1: iPhone Mobile UX/UI -->
+    <section id="view-mobile" class="flex flex-col lg:flex-row items-center justify-center gap-8">
+      <div class="iphone-frame flex flex-col">
+        <div class="notch"></div>
+        <!-- Status bar -->
+        <div class="pt-2 px-6 pb-2 flex justify-between text-[11px] font-semibold text-slate-700 bg-white">
+          <span>9:41</span>
+          <span class="flex gap-1">5G ●●●</span>
+        </div>
+
+        <!-- App header -->
+        <div class="px-5 py-4 bg-white border-b border-mint-100">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs text-mint-600 font-medium">รพ.สต. นำร่อง</p>
+              <h2 class="text-lg font-bold text-slate-800">ติดตามสุขภาพผู้สูงอายุ</h2>
+            </div>
+            <button onclick="openVisitModal(null)" class="w-10 h-10 rounded-full bg-mint-500 text-white text-xl font-bold shadow hover:bg-mint-600 transition">+</button>
+          </div>
+          <!-- Quick Stats -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-mint-50 rounded-2xl p-2.5 text-center border border-mint-100">
+              <div id="m-normal" class="text-lg font-bold text-mint-700">0</div>
+              <div class="text-[11px] text-mint-800">ปกติ</div>
+            </div>
+            <div class="bg-amber-50 rounded-2xl p-2.5 text-center border border-amber-100">
+              <div id="m-watch" class="text-lg font-bold text-amber-600">0</div>
+              <div class="text-[11px] text-amber-700">เฝ้าระวัง</div>
+            </div>
+            <div class="bg-rose-50 rounded-2xl p-2.5 text-center border border-rose-100">
+              <div id="m-high" class="text-lg font-bold text-rose-600">0</div>
+              <div class="text-[11px] text-rose-700">เสี่ยงสูง</div>
+            </div>
+          </div>
+          <input id="search-input" oninput="renderPatients()" type="text" placeholder="ค้นหาชื่อ หรือหมู่ที่..." class="mt-3 w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-mint-500">
+        </div>
+
+        <!-- Patient List -->
+        <div id="mobile-patient-list" class="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"></div>
+
+        <!-- Bottom Tab Bar -->
+        <div class="bg-white border-t border-mint-100 px-6 py-2.5 flex justify-between text-[10px] font-medium text-slate-400">
+          <button class="text-mint-600 flex flex-col items-center">🏠<span>หน้าหลัก</span></button>
+          <button onclick="openVisitModal(null)" class="flex flex-col items-center hover:text-mint-600">➕<span>บันทึกเยี่ยม</span></button>
+          <button onclick="switchTab('dashboard')" class="flex flex-col items-center hover:text-mint-600">📊<span>แดชบอร์ด</span></button>
+          <button onclick="switchTab('cqi')" class="flex flex-col items-center hover:text-mint-600">📈<span>ผล CQI</span></button>
+        </div>
+      </div>
+
+      <!-- Right Info Panel -->
+      <div class="max-w-md space-y-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-mint-900 mb-2">วิธีทดลองใช้งานระบบ (GitHub + Sheets)</h3>
+          <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+            <li>วางลิงก์ <strong>Web App URL</strong> ของ Google Apps Script ลงในตัวแปร <code>API_URL</code> ในไฟล์ <code>index.html</code></li>
+            <li>แตะที่รายชื่อผู้สูงอายุบนหน้าจอ iPhone เพื่อ <strong>อัปเดตความดัน / น้ำตาล / ระดับความเสี่ยง</strong></li>
+            <li>เมื่อบันทึก ระบบจะยิงข้อมูลไปเก็บที่ <strong>Google Sheets</strong> และอัปเดตหน้า <strong>แดชบอร์ดผู้บริหาร</strong> ทันที</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-mint-900 mb-2">ประวัติการบันทึกล่าสุด (Visit Logs)</h3>
+          <div id="recent-logs" class="space-y-2 text-xs text-slate-600 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Executive Dashboard -->
+    <section id="view-dashboard" class="hidden space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card p-4">
+          <p class="text-xs text-slate-500">ผู้สูงอายุทั้งหมด</p>
+          <p id="d-total" class="text-2xl font-bold text-mint-900 mt-1">0</p>
+          <p class="text-[11px] text-mint-600 mt-1">รพ.สต. นำร่อง 1 แห่ง</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs text-slate-500">กลุ่มปกติ</p>
+          <p id="d-normal" class="text-2xl font-bold text-mint-600 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">ติดตามตามนัดปกติ</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs text-slate-500">กลุ่มเฝ้าระวัง</p>
+          <p id="d-watch" class="text-2xl font-bold text-amber-500 mt-1">0</p>
+          <p class="text-[11px] text-amber-600 mt-1">ติดตามทุก 2 สัปดาห์</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs text-slate-500">กลุ่มเสี่ยงสูง (Alert)</p>
+          <p id="d-high" class="text-2xl font-bold text-rose-500 mt-1">0</p>
+          <p class="text-[11px] text-rose-600 mt-1">ต้องแจ้งแพทย์อาสาทันที</p>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="card p-5 lg:col-span-2">
+          <h3 class="font-bold text-mint-900 mb-3">แนวโน้มอัตราการติดตามผู้สูงอายุ (4 สัปดาห์นำร่อง)</h3>
+          <canvas id="trendChart" height="120"></canvas>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-mint-900 mb-3">สัดส่วนระดับความเสี่ยง</h3>
+          <canvas id="riskChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-5 overflow-x-auto">
+        <h3 class="font-bold text-mint-900 mb-3">ทะเบียนผู้สูงอายุทั้งหมด</h3>
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs text-mint-800 bg-mint-50">
+            <tr>
+              <th class="px-3 py-2 rounded-l-xl">รหัส</th>
+              <th class="px-3 py-2">ชื่อ-นามสกุล</th>
+              <th class="px-3 py-2">อายุ/หมู่</th>
+              <th class="px-3 py-2">กลุ่ม</th>
+              <th class="px-3 py-2">ความดัน</th>
+              <th class="px-3 py-2">น้ำตาล</th>
+              <th class="px-3 py-2">สถานะ</th>
+              <th class="px-3 py-2 rounded-r-xl">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="dashboard-table" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CQI Pre-Post Report -->
+    <section id="view-cqi" class="hidden space-y-5">
+      <div class="card p-5">
+        <h3 class="font-bold text-mint-900 text-lg mb-1">รายงานเปรียบเทียบผลก่อน-หลังปรับปรุง (CQI Pre-Post Test: 1 เดือน)</h3>
+        <p class="text-xs text-slate-500 mb-4">วงรอบ PDSA รอบที่ 1 — รพ.สต. นำร่อง</p>
+        <div id="cqi-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-bold text-mint-900 mb-3">กราฟเปรียบเทียบตัวชี้วัด ก่อน vs หลังปรับปรุง</h3>
+        <canvas id="cqiChart" height="100"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal บันทึกเยี่ยมบ้าน -->
+  <div id="visit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-mint-100">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-title" class="font-bold text-mint-900 text-lg">บันทึกผลการเยี่ยมบ้าน</h3>
+        <button onclick="closeVisitModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="submitVisit(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="f-id">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">ชื่อ-นามสกุลผู้สูงอายุ</label>
+          <input id="f-name" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">อายุ (ปี)</label>
+            <input id="f-age" type="number" value="70" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">หมู่ที่</label>
+            <input id="f-moo" value="หมู่ 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">กลุ่มผู้สูงอายุ</label>
+            <select id="f-group" class="w-full px-2 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+              <option value="ติดสังคม">ติดสังคม</option>
+              <option value="ติดบ้าน" selected>ติดบ้าน</option>
+              <option value="ติดเตียง">ติดเตียง</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">โรคประจำตัว</label>
+          <input id="f-disease" placeholder="เช่น ความดันโลหิตสูง, เบาหวาน" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">ความดันโลหิต (mmHg)</label>
+            <input id="f-bp" required placeholder="120/80" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">น้ำตาลในเลือด (mg/dL)</label>
+            <input id="f-sugar" type="number" required placeholder="110" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">ระดับความเสี่ยง</label>
+            <select id="f-risk" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+              <option value="ปกติ">ปกติ</option>
+              <option value="เฝ้าระวัง">เฝ้าระวัง</option>
+              <option value="เสี่ยงสูง">เสี่ยงสูง</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">ผู้บันทึก</label>
+            <input id="f-staff" value="เจ้าหน้าที่ รพ.สต." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">หมายเหตุ / การดูแลเพิ่มเติม</label>
+          <textarea id="f-note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-mint-500"></textarea>
+        </div>
+        <button id="btn-save" type="submit" class="w-full py-2.5 rounded-xl bg-mint-600 hover:bg-mint-700 text-white font-semibold shadow transition">
+          บันทึกข้อมูล & ซิงก์แดชบอร์ด
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-mint-800 text-white px-4 py-2.5 rounded-2xl shadow-lg text-sm"></div>
+
+  <script>
+    // =========================================================================
+    // ตั้งค่าเชื่อมโยง Google Apps Script (Web App URL ที่ลงท้ายด้วย /exec)
+    // เมื่อ Deploy Code.gs แล้ว ให้นำ URL มาวางแทนที่เครื่องหมาย "" ด้านล่างนี้
+    // =========================================================================
+    const API_URL = "";
+
+    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+    // ข้อมูลสำรอง (ใช้เมื่อยังไม่ใส่ API_URL หรือเปิดดูแบบ Preview)
+    let state = {
+      patients: [
+        { id: 'E001', name: 'นายสมชาย ใจดี', age: 74, moo: 'หมู่ 1', group: 'ติดบ้าน', disease: 'ความดันโลหิตสูง, เบาหวาน', bp: '132/82', sugar: 118, risk: 'ปกติ', lastVisit: '2026-12-19', note: 'กินยาสม่ำเสมอ' },
+        { id: 'E002', name: 'นางสมหญิง รักสุข', age: 81, moo: 'หมู่ 2', group: 'ติดเตียง', disease: 'หลอดเลือดสมอง, ความดันสูง', bp: '158/96', sugar: 145, risk: 'เฝ้าระวัง', lastVisit: '2026-12-18', note: 'นัดกายภาพบำบัดสัปดาห์หน้า' },
+        { id: 'E003', name: 'นายบุญมี พึ่งธรรม', age: 79, moo: 'หมู่ 3', group: 'ติดเตียง', disease: 'เบาหวาน, ไตเรื้อรัง', bp: '172/102', sugar: 248, risk: 'เสี่ยงสูง', lastVisit: '2026-12-19', note: 'น้ำตาลสูง แจ้งแพทย์อาสาแล้ว' },
+        { id: 'E004', name: 'นางมาลี สีสะอาด', age: 68, moo: 'หมู่ 1', group: 'ติดบ้าน', disease: 'ไขมันในเลือดสูง', bp: '126/78', sugar: 102, risk: 'ปกติ', lastVisit: '2026-12-17', note: 'ช่วยเหลือตนเองได้ดี' },
+        { id: 'E005', name: 'นายประเสริฐ มั่นคง', age: 76, moo: 'หมู่ 4', group: 'ติดบ้าน', disease: 'ความดันโลหิตสูง', bp: '148/92', sugar: 132, risk: 'เฝ้าระวัง', lastVisit: '2026-12-18', note: 'ลืมกินยาตอนเช้าบางวัน' },
+        { id: 'E006', name: 'นางทองใบ ชื่นใจ', age: 83, moo: 'หมู่ 2', group: 'ติดเตียง', disease: 'หัวใจ, ความดันสูง', bp: '168/98', sugar: 190, risk: 'เสี่ยงสูง', lastVisit: '2026-12-19', note: 'เหนื่อยง่าย เฝ้าระวังใกล้ชิด' }
+      ],
+      logs: [],
+      cqi: [
+        { kpi: 'ติดตามผู้สูงอายุตรงเวลา', before: 68, after: 94, target: 90, unit: '%' },
+        { kpi: 'อัตราการหลุดติดตาม', before: 18, after: 3.5, target: 5, unit: '%' },
+        { kpi: 'เวลาสรุปรายงาน/สัปดาห์', before: 180, after: 35, target: 90, unit: 'นาที' },
+        { kpi: 'ปริมาณการใช้กระดาษ', before: 100, after: 22, target: 30, unit: '%' },
+        { kpi: 'เจ้าหน้าที่ใช้ระบบได้ถูกต้อง', before: 0, after: 100, target: 100, unit: '%' },
+        { kpi: 'ความพึงพอใจผู้ใช้งาน', before: 62, after: 92, target: 85, unit: '%' }
+      ],
+      updatedAt: ''
+    };
+
+    let riskChart, trendChart, cqiChart;
+
+    function badgeClass(risk) {
+      if (risk === 'เสี่ยงสูง') return 'bg-rose-100 text-rose-700';
+      if (risk === 'เฝ้าระวัง') return 'bg-amber-100 text-amber-700';
+      return 'bg-mint-100 text-mint-700';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function switchTab(tab) {
+      ['mobile', 'dashboard', 'cqi'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== tab);
+        document.getElementById('btn-' + k).className = k === tab
+          ? 'tab-active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition'
+          : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-mint-800 transition';
+      });
+      if (tab === 'dashboard') setTimeout(renderCharts, 50);
+      if (tab === 'cqi') setTimeout(renderCQI, 50);
+    }
+
+    function renderAll() {
+      const normal = state.patients.filter(p => p.risk === 'ปกติ').length;
+      const watch = state.patients.filter(p => p.risk === 'เฝ้าระวัง').length;
+      const high = state.patients.filter(p => p.risk === 'เสี่ยงสูง').length;
+
+      document.getElementById('m-normal').textContent = normal;
+      document.getElementById('m-watch').textContent = watch;
+      document.getElementById('m-high').textContent = high;
+      document.getElementById('d-total').textContent = state.patients.length;
+      document.getElementById('d-normal').textContent = normal;
+      document.getElementById('d-watch').textContent = watch;
+      document.getElementById('d-high').textContent = high;
+      if (state.updatedAt) document.getElementById('sync-time').textContent = 'อัปเดต: ' + state.updatedAt;
+
+      renderPatients();
+      renderTable();
+      renderLogs();
+      renderCharts();
+      renderCQI();
+    }
+
+    function renderPatients() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      const list = document.getElementById('mobile-patient-list');
+      const items = state.patients.filter(p => p.name.toLowerCase().includes(q) || p.moo.toLowerCase().includes(q));
+      list.innerHTML = items.map(p => `
+        <div onclick="openVisitModal('${p.id}')" class="bg-white p-3.5 rounded-2xl border border-mint-100 shadow-sm hover:border-mint-400 cursor-pointer transition">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <p class="font-semibold text-sm text-slate-800">${p.name}</p>
+              <p class="text-[11px] text-slate-500">${p.age} ปี • ${p.moo} • ${p.group}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass(p.risk)}">${p.risk}</span>
+          </div>
+          <div class="mt-2 flex gap-3 text-[11px] text-slate-600">
+            <span>ความดัน: <strong>${p.bp}</strong></span>
+            <span>น้ำตาล: <strong>${p.sugar}</strong></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      const tb = document.getElementById('dashboard-table');
+      tb.innerHTML = state.patients.map(p => `
+        <tr class="hover:bg-mint-50/50">
+          <td class="px-3 py-2.5 text-xs text-slate-500">${p.id}</td>
+          <td class="px-3 py-2.5 font-medium">${p.name}</td>
+          <td class="px-3 py-2.5 text-xs">${p.age} ปี / ${p.moo}</td>
+          <td class="px-3 py-2.5 text-xs">${p.group}</td>
+          <td class="px-3 py-2.5 text-xs font-medium">${p.bp}</td>
+          <td class="px-3 py-2.5 text-xs font-medium">${p.sugar}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass(p.risk)}">${p.risk}</span></td>
+          <td class="px-3 py-2.5"><button onclick="openVisitModal('${p.id}')" class="text-xs text-mint-700 font-semibold hover:underline">บันทึกเยี่ยม</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('recent-logs');
+      if (!state.logs.length) {
+        el.innerHTML = '<p class="text-slate-400">ยังไม่มีรายการบันทึกใหม่ในรอบนี้</p>';
+        return;
+      }
+      el.innerHTML = state.logs.slice(0, 6).map(l => `
+        <div class="p-2 rounded-xl bg-mint-50/70 border border-mint-100">
+          <div class="flex justify-between font-medium text-mint-900"><span>${l.name}</span><span>${l.timestamp}</span></div>
+          <div>ความดัน ${l.bp} | น้ำตาล ${l.sugar} | <span class="font-semibold">${l.risk}</span></div>
+        </div>
+      `).join('');
+    }
+
+    function renderCharts() {
+      const normal = state.patients.filter(p => p.risk === 'ปกติ').length;
+      const watch = state.patients.filter(p => p.risk === 'เฝ้าระวัง').length;
+      const high = state.patients.filter(p => p.risk === 'เสี่ยงสูง').length;
+
+      const rCtx = document.getElementById('riskChart');
+      if (riskChart) riskChart.destroy();
+      riskChart = new Chart(rCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['ปกติ', 'เฝ้าระวัง', 'เสี่ยงสูง'],
+          datasets: [{ data: [normal, watch, high], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+      });
+
+      const tCtx = document.getElementById('trendChart');
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(tCtx, {
+        type: 'line',
+        data: {
+          labels: ['สัปดาห์ที่ 1', 'สัปดาห์ที่ 2', 'สัปดาห์ที่ 3', 'สัปดาห์ที่ 4'],
+          datasets: [
+            { label: 'ติดตามตรงเวลา (%)', data: [72, 81, 88, 94], borderColor: '#059669', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.35 },
+            { label: 'เป้าหมาย CQI (%)', data: [90, 90, 90, 90], borderColor: '#94a3b8', borderDash: [5, 5], pointRadius: 0 }
+          ]
+        },
+        options: { scales: { y: { min: 50, max: 100 } } }
+      });
+    }
+
+    function renderCQI() {
+      document.getElementById('cqi-grid').innerHTML = state.cqi.map(c => `
+        <div class="p-4 rounded-2xl bg-mint-50/60 border border-mint-100">
+          <p class="text-xs text-slate-500">${c.kpi}</p>
+          <div class="flex items-end justify-between mt-2">
+            <div><span class="text-[11px] text-slate-400">ก่อน:</span> <span class="font-semibold text-slate-600">${c.before}</span></div>
+            <div class="text-lg font-bold text-mint-700">${c.after} ${c.unit}</div>
+          </div>
+          <p class="text-[11px] text-mint-800 mt-1">เป้าหมาย: ${c.target} ${c.unit}</p>
+        </div>
+      `).join('');
+
+      const cCtx = document.getElementById('cqiChart');
+      if (cqiChart) cqiChart.destroy();
+      cqiChart = new Chart(cCtx, {
+        type: 'bar',
+        data: {
+          labels: state.cqi.map(x => x.kpi),
+          datasets: [
+            { label: 'ก่อนปรับปรุง', data: state.cqi.map(x => x.before), backgroundColor: '#cbd5e1', borderRadius: 8 },
+            { label: 'หลังปรับปรุง (1 เดือน)', data: state.cqi.map(x => x.after), backgroundColor: '#10b981', borderRadius: 8 }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    function openVisitModal(id) {
+      const p = id ? state.patients.find(x => x.id === id) : null;
+      document.getElementById('modal-title').textContent = p ? 'อัปเดตผลการเยี่ยมบ้าน' : 'เพิ่มผู้สูงอายุรายใหม่';
+      document.getElementById('f-id').value = p ? p.id : '';
+      document.getElementById('f-name').value = p ? p.name : '';
+      document.getElementById('f-age').value = p ? p.age : 70;
+      document.getElementById('f-moo').value = p ? p.moo : 'หมู่ 1';
+      document.getElementById('f-group').value = p ? p.group : 'ติดบ้าน';
+      document.getElementById('f-disease').value = p ? (p.disease || '') : '';
+      document.getElementById('f-bp').value = p ? p.bp : '120/80';
+      document.getElementById('f-sugar').value = p ? p.sugar : 110;
+      document.getElementById('f-risk').value = p ? p.risk : 'ปกติ';
+      document.getElementById('f-note').value = p ? (p.note || '') : '';
+      document.getElementById('visit-modal').classList.remove('hidden');
+    }
+
+    function closeVisitModal() {
+      document.getElementById('visit-modal').classList.add('hidden');
+    }
+
+    function submitVisit(e) {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('f-id').value,
+        name: document.getElementById('f-name').value,
+        age: Number(document.getElementById('f-age').value || 70),
+        moo: document.getElementById('f-moo').value || 'หมู่ 1',
+        group: document.getElementById('f-group').value || 'ติดบ้าน',
+        disease: document.getElementById('f-disease').value || '-',
+        bp: document.getElementById('f-bp').value,
+        sugar: Number(document.getElementById('f-sugar').value),
+        risk: document.getElementById('f-risk').value,
+        staff: document.getElementById('f-staff').value,
+        note: document.getElementById('f-note').value
+      };
+
+      const btn = document.getElementById('btn-save');
+      btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+
+      if (isGAS) {
+        google.script.run
+          .withSuccessHandler(res => {
+            state = res.data;
+            renderAll();
+            closeVisitModal();
+            showToast('ซิงก์ข้อมูลลง Google Sheets เรียบร้อยแล้ว');
+            btn.disabled = false; btn.textContent = 'บันทึกข้อมูล & ซิงก์แดชบอร์ด';
+          })
+          .withFailureHandler(err => {
+            showToast('เกิดข้อผิดพลาด: ' + err.message);
+            btn.disabled = false; btn.textContent = 'บันทึกข้อมูล & ซิงก์แดชบอร์ด';
+          })
+          .saveVisitRecord(payload);
+      } else if (API_URL && API_URL.includes('/exec')) {
+        fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        })
+          .then(r => r.json())
+          .then(res => {
+            if (res.success) {
+              state = res.data;
+              renderAll();
+              closeVisitModal();
+              showToast('ซิงก์ข้อมูลจาก GitHub ลง Google Sheets สำเร็จ!');
+            } else {
+              showToast('เกิดข้อผิดพลาด: ' + res.error);
+            }
+            btn.disabled = false; btn.textContent = 'บันทึกข้อมูล & ซิงก์แดชบอร์ด';
+          })
+          .catch(err => {
+            showToast('ส่งข้อมูลไม่สำเร็จ: ' + err.message);
+            btn.disabled = false; btn.textContent = 'บันทึกข้อมูล & ซิงก์แดชบอร์ด';
+          });
+      } else {
+        const idx = state.patients.findIndex(x => x.id === payload.id);
+        if (idx >= 0) {
+          state.patients[idx] = { ...state.patients[idx], ...payload };
+        } else {
+          payload.id = 'E' + String(state.patients.length + 1).padStart(3, '0');
+          state.patients.push(payload);
+        }
+        state.logs.unshift({ ...payload, timestamp: 'เมื่อสักครู่' });
+        renderAll();
+        closeVisitModal();
+        showToast('บันทึกข้อมูลสำเร็จ (โหมด Preview)');
+        btn.disabled = false; btn.textContent = 'บันทึกข้อมูล & ซิงก์แดชบอร์ด';
+      }
+    }
+
+    async function init() {
+      if (isGAS) {
+        document.getElementById('conn-badge').textContent = '● เชื่อมต่อ Google Sheets แล้ว';
+        google.script.run.withSuccessHandler(data => {
+          state = data;
+          renderAll();
+        }).getDashboardData();
+      } else if (API_URL && API_URL.includes('/exec')) {
+        document.getElementById('conn-badge').textContent = '● กำลังซิงก์ Google Sheets...';
+        try {
+          const res = await fetch(API_URL + '?action=getData');
+          const data = await res.json();
+          state = data;
+          document.getElementById('conn-badge').textContent = '● เชื่อมต่อ GitHub + Sheets แล้ว';
+          renderAll();
+        } catch (err) {
+          document.getElementById('conn-badge').textContent = '● โหมด Preview (เชื่อมต่อไม่สำเร็จ)';
+          renderAll();
+        }
+      } else {
+        document.getElementById('conn-badge').textContent = '● โหมด Preview (จำลองข้อมูล)';
+        renderAll();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
